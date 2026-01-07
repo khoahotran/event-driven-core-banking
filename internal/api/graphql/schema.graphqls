@@ -1,0 +1,19 @@
+type Account {
+  id: ID!
+  owner: String!
+  balance: Int!
+  isFrozen: Boolean!
+  # Could add events history later
+}
+
+type Query {
+  account(id: ID!): Account
+  accounts: [Account!]!
+}
+
+type Mutation {
+  createAccount(owner: String!): Account!
+  deposit(accountId: ID!, amount: Int!): Boolean!
+  withdraw(accountId: ID!, amount: Int!): Boolean!
+  transfer(fromId: ID!, toId: ID!, amount: Int!): Boolean!
+}
