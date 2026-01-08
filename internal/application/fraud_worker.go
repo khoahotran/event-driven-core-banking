@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/khoahotran/event-driven-core-banking/internal/domain"
+	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/firestore"
 	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/monitoring"
-	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/postgres"
 )
 
 // Simple In-Memory Sliding Window for Velocity Check
@@ -88,9 +88,9 @@ func (s *SilenceTracker) UpdateAndCheck(accountID uuid.UUID, current time.Time, 
 }
 
 type FraudWorker struct {
-	eventStore      *postgres.EventStore
+	eventStore      *firestore.EventStore
 	accountSvc      *AccountService
-	checkpointStore *postgres.CheckpointStore
+	checkpointStore *firestore.CheckpointStore
 	velocityTracker *VelocityTracker
 	silenceTracker  *SilenceTracker
 	workerID        string
@@ -99,7 +99,7 @@ type FraudWorker struct {
 	wg              sync.WaitGroup
 }
 
-func NewFraudWorker(es *postgres.EventStore, as *AccountService, cs *postgres.CheckpointStore) *FraudWorker {
+func NewFraudWorker(es *firestore.EventStore, as *AccountService, cs *firestore.CheckpointStore) *FraudWorker {
 	// Rule: > 3 transactions in 10 seconds (Strict for testing)
 	tracker := NewVelocityTracker(10*time.Second, 3)
 
@@ -229,18 +229,17 @@ func (w *FraudWorker) analyzeEvent(ctx context.Context, event domain.EventModel)
 		isVelocityFraud := w.velocityTracker.TrackAndCheck(accountID, event.CreatedAt)
 
 		// COMBINED RULE: Burst + Silence
+		// Simplified: If Velocity > Threshold, it is bad regardless.
 		reason := ""
 		shouldFreeze := false
 
-		if isSilenceBroken && isVelocityFraud {
-			reason = "CRITICAL: Burst activity detected after dormant period (>5s)"
-			shouldFreeze = true
-		} else if isVelocityFraud {
+		if isVelocityFraud {
 			reason = "Velocity Rule Violation: Too many transactions"
 			shouldFreeze = true
 		} else if isSilenceBroken {
-			slog.Warn("[FRAUD-WARNING] Account detected waking up after silence", "account_id", accountID)
-			// Might emit a "PotentialFraud" event logic here, but no Freeze yet.
+			// First transaction after silence.
+			// Just warning.
+			slog.Warn("[FRAUD-WARNING] Account detected waking up after silence. Watch for burst.", "account_id", accountID)
 		}
 
 		if shouldFreeze {

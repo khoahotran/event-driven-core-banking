@@ -7,10 +7,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/khoahotran/event-driven-core-banking/internal/application"
 	"github.com/khoahotran/event-driven-core-banking/internal/config"
-	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/postgres"
+	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/firestore"
 )
 
 func main() {
@@ -19,20 +18,23 @@ func main() {
 	// Setup Structured Logger
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
 	slog.SetDefault(logger)
-	logger.Info("Starting Banking Workers", "env", "dev")
+	logger.Info("Starting Banking Workers", "env", "dev", "project_id", cfg.ProjectID)
 
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+
+	// Firestore Client
+	client, err := firestore.NewClient(ctx, cfg.ProjectID)
 	if err != nil {
-		logger.Error("Unable to connect to database", "error", err)
+		logger.Error("Unable to create firestore client", "error", err)
 		os.Exit(1)
 	}
-	defer pool.Close()
+	defer client.Close()
 
 	// Infrastructure
-	eventStore := postgres.NewEventStore(pool)
-	snapshotStore := postgres.NewSnapshotStore(pool)
-	checkpointStore := postgres.NewCheckpointStore(pool)
+	eventStore := firestore.NewEventStore(client)
+	snapshotStore := firestore.NewSnapshotStore(client)
+	checkpointStore := firestore.NewCheckpointStore(client)
+	projectionRepo := firestore.NewProjectionRepository(client)
 
 	// Application Services
 	accountService := application.NewAccountService(eventStore, snapshotStore)
@@ -42,7 +44,7 @@ func main() {
 	sagaManager.Start()
 
 	// Projection Worker
-	projectionWorker := application.NewProjectionWorker(eventStore, postgres.NewProjectionRepository(pool), checkpointStore)
+	projectionWorker := application.NewProjectionWorker(eventStore, projectionRepo, checkpointStore)
 	projectionWorker.Start()
 
 	// Fraud Worker

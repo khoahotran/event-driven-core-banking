@@ -9,6 +9,7 @@ type Config struct {
 	DatabaseURL string
 	Port        string
 	LogLevel    slog.Level
+	ProjectID   string
 }
 
 func Load() *Config {
@@ -27,9 +28,15 @@ func Load() *Config {
 		logLevel = slog.LevelDebug
 	}
 
+	projectID := os.Getenv("PROJECT_ID")
+	if projectID == "" {
+		projectID = "event-driven-core-banking"
+	}
+
 	return &Config{
 		DatabaseURL: dbURL,
 		Port:        port,
 		LogLevel:    logLevel,
+		ProjectID:   projectID,
 	}
 }

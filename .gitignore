@@ -26,6 +26,7 @@ go.work.sum
 
 # env file
 .env
+.env.json
 .env.local
 .env.*.local
 
@@ -50,6 +51,7 @@ generated.go
 docker-data/
 volumes/
 *.log
+firebase-data/
 
 # Prometheus data
 prometheus-data/

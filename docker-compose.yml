@@ -1,15 +1,16 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: banking_postgres
-    environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: events_db
+  # Firestore Emulator - Optional if using real credentials
+  firestore-emulator:
+    build:
+      context: .
+      dockerfile: Dockerfile.emulator
+    container_name: firestore_emulator
+    # Command is defined in Dockerfile now
     ports:
-      - "5432:5432"
+      - "8000:8000"
+      - "4000:4000" # UI Port
     volumes:
-      - ./internal/infrastructure/migrations:/docker-entrypoint-initdb.d
+      - ./firebase-data:/app/data
     networks:
       - banking-net
 
@@ -19,11 +20,13 @@ services:
       dockerfile: Dockerfile.server
     container_name: banking_server
     depends_on:
-      - postgres
-    environment:
-      DATABASE_URL: postgres://user:password@postgres:5432/events_db
+      - firestore-emulator
+    env_file:
+      - .env # Load from .env file (symlink to .env.local or .env.prod)
     ports:
       - "8080:8080"
+    volumes:
+      - ./.env.json:/app/.env.json
     networks:
       - banking-net
     restart: on-failure
@@ -34,9 +37,11 @@ services:
       dockerfile: Dockerfile.workers
     container_name: banking_workers
     depends_on:
-      - postgres
-    environment:
-      DATABASE_URL: postgres://user:password@postgres:5432/events_db
+      - firestore-emulator
+    env_file:
+      - .env # Load from .env file (symlink to .env.local or .env.prod)
+    volumes:
+      - ./.env.json:/app/.env.json
     networks:
       - banking-net
     restart: on-failure
@@ -50,7 +55,6 @@ services:
       - ./internal/infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
     networks:
       - banking-net
-
 
 networks:
   banking-net:

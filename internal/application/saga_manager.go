@@ -11,20 +11,20 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/khoahotran/event-driven-core-banking/internal/domain"
-	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/postgres"
+	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/firestore"
 )
 
 type SagaManager struct {
-	eventStore      *postgres.EventStore
+	eventStore      *firestore.EventStore
 	accountSvc      *AccountService
-	checkpointStore *postgres.CheckpointStore
+	checkpointStore *firestore.CheckpointStore
 	workerID        string
 	lastID          int64
 	quit            chan struct{}
 	wg              sync.WaitGroup
 }
 
-func NewSagaManager(es *postgres.EventStore, as *AccountService, cs *postgres.CheckpointStore) *SagaManager {
+func NewSagaManager(es *firestore.EventStore, as *AccountService, cs *firestore.CheckpointStore) *SagaManager {
 	return &SagaManager{
 		eventStore:      es,
 		accountSvc:      as,

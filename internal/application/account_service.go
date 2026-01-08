@@ -4,19 +4,20 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/khoahotran/event-driven-core-banking/internal/domain"
+	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/firestore"
 	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/monitoring"
-	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/postgres"
 )
 
 type AccountService struct {
-	eventStore    *postgres.EventStore
-	snapshotStore *postgres.SnapshotStore
+	eventStore    *firestore.EventStore
+	snapshotStore *firestore.SnapshotStore
 }
 
-func NewAccountService(es *postgres.EventStore, ss *postgres.SnapshotStore) *AccountService {
+func NewAccountService(es *firestore.EventStore, ss *firestore.SnapshotStore) *AccountService {
 	return &AccountService{
 		eventStore:    es,
 		snapshotStore: ss,
@@ -49,48 +50,56 @@ func (s *AccountService) loadAggregate(ctx context.Context, id uuid.UUID) (*doma
 
 // Helper to execute command, standard flow
 func (s *AccountService) executeCommand(ctx context.Context, aggregateID uuid.UUID, commandID string, cmd func(*domain.AccountAggregate) (*domain.EventModel, error)) error {
-	// 1. Idempotency Check
-	processed, err := s.eventStore.CheckCommandProcessed(ctx, aggregateID, commandID)
-	if err != nil {
-		return err
-	}
-	if processed {
-		slog.Info("Command already processed", "command_id", commandID, "aggregate_id", aggregateID)
-		return nil // Return success (idempotent)
+	// Retry loop for Optimistic Concurrency Control
+	maxRetries := 10
+	for i := 0; i < maxRetries; i++ {
+		// 1. Idempotency Check (Only needed once technically, but cheap to re-check)
+		processed, err := s.eventStore.CheckCommandProcessed(ctx, aggregateID, commandID)
+		if err != nil {
+			return err
+		}
+		if processed {
+			slog.Info("Command already processed", "command_id", commandID, "aggregate_id", aggregateID)
+			return nil
+		}
+
+		// 2. Load Aggregate
+		agg, err := s.loadAggregate(ctx, aggregateID)
+		if err != nil {
+			return err
+		}
+
+		// 3. Execute Logic
+		event, err := cmd(agg)
+		if err != nil {
+			return err // Business error (e.g. Insufficient Funds) - Do not retry
+		}
+
+		// 4. Save Event
+		if err := s.eventStore.Append(ctx, event); err != nil {
+			// Check if error is related to concurrency/versioning if possible
+			// For now, we retry on any error from Append (which includes our manual version check)
+			slog.Warn("Append failed, verifying concurrent modification", "retry", i+1, "error", err)
+
+			// Linear backoff
+			time.Sleep(time.Duration(i+1) * 10 * time.Millisecond)
+			continue
+		}
+
+		// 5. Snapshot Strategy (Every 100 versions)
+		if event.Sequence%100 == 0 {
+			agg.Apply([]domain.EventModel{*event})
+			go func() {
+				if err := s.snapshotStore.SaveSnapshot(context.Background(), agg); err != nil {
+					slog.Error("Failed to save snapshot", "aggregate_id", agg.ID, "error", err)
+				}
+			}()
+		}
+
+		return nil // Success
 	}
 
-	// 2. Load Aggregate
-	agg, err := s.loadAggregate(ctx, aggregateID)
-	if err != nil {
-		return err
-	}
-
-	// 3. Execute Logic
-	event, err := cmd(agg)
-	if err != nil {
-		return err // Business error
-	}
-
-	// 4. Save Event (OCC inside)
-	if err := s.eventStore.Append(ctx, event); err != nil {
-		// If concurrent modification, we should Retry!
-		// But for simplicity in this mini-project, we return error and let client retry.
-		return err
-	}
-
-	// 5. Snapshot Strategy (Every 100 versions)
-	if event.Sequence%100 == 0 {
-		// Update state with new event to save fresh snapshot
-		agg.Apply([]domain.EventModel{*event})
-		go func() {
-			// Run in background, logging error if fails
-			if err := s.snapshotStore.SaveSnapshot(context.Background(), agg); err != nil {
-				slog.Error("Failed to save snapshot", "aggregate_id", agg.ID, "error", err)
-			}
-		}()
-	}
-
-	return nil
+	return fmt.Errorf("command failed after %d retries due to concurrent modification", maxRetries)
 }
 
 func (s *AccountService) OpenAccount(ctx context.Context, id uuid.UUID, owner string, cmdID string) error {

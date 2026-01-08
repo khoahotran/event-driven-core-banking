@@ -1,0 +1,28 @@
+# Stage 1: Get Java 21
+FROM eclipse-temurin:21-jdk AS java-source
+
+# Stage 2: Final Image with Node.js and Java
+FROM node:18-bullseye
+
+# Copy Java 21 from stage 1
+COPY --from=java-source /opt/java/openjdk /opt/jdk-21
+
+# Set JAVA_HOME
+ENV JAVA_HOME=/opt/jdk-21
+ENV PATH=$JAVA_HOME/bin:$PATH
+
+# Install Firebase CLI
+RUN npm install -g firebase-tools
+
+# Workdir
+WORKDIR /app
+
+# Copy config
+COPY firebase.json /app/firebase.json
+
+# Expose Firestore (8000) and UI (4000)
+EXPOSE 8000 4000
+
+# Command: Start Emulators with persistence (import/export)
+# Use actual project ID to match server/workers
+CMD ["firebase", "emulators:start", "--project", "event-driven-core-banking", "--import=./data", "--export-on-exit"]

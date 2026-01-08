@@ -25,6 +25,8 @@ do
 done
 
 # 4. Check Status
+echo "Waiting for Fraud Worker & Projections (10s)..."
+sleep 10
 echo "Checking Account Status..."
 curl -s http://localhost:8080/accounts/$ID
 echo ""

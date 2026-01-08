@@ -8,20 +8,20 @@ import (
 	"time"
 
 	"github.com/khoahotran/event-driven-core-banking/internal/domain"
-	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/postgres"
+	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/firestore"
 )
 
 type ProjectionWorker struct {
-	eventStore      *postgres.EventStore
-	projectionRepo  *postgres.ProjectionRepository
-	checkpointStore *postgres.CheckpointStore
+	eventStore      *firestore.EventStore
+	projectionRepo  *firestore.ProjectionRepository
+	checkpointStore *firestore.CheckpointStore
 	workerID        string
 	lastID          int64
 	quit            chan struct{}
 	wg              sync.WaitGroup
 }
 
-func NewProjectionWorker(es *postgres.EventStore, pr *postgres.ProjectionRepository, cs *postgres.CheckpointStore) *ProjectionWorker {
+func NewProjectionWorker(es *firestore.EventStore, pr *firestore.ProjectionRepository, cs *firestore.CheckpointStore) *ProjectionWorker {
 	return &ProjectionWorker{
 		eventStore:      es,
 		projectionRepo:  pr,
@@ -112,7 +112,13 @@ func (w *ProjectionWorker) applyProjection(ctx context.Context, event domain.Eve
 	case domain.EventAccountOpened:
 		var p domain.AccountOpened
 		json.Unmarshal(event.Payload, &p)
-		return w.projectionRepo.UpsertAccount(ctx, event.AggregateID, p.Owner, 0, event.Sequence)
+		slog.Info("Projection: Upserting Account", "account_id", event.AggregateID, "owner", p.Owner)
+		err := w.projectionRepo.UpsertAccount(ctx, event.AggregateID, p.Owner, 0, event.Sequence)
+		if err != nil {
+			slog.Error("Projection: Upsert failed", "error", err)
+			return err
+		}
+		return nil
 
 	case domain.EventMoneyDeposited, domain.EventTransferDeposited, domain.EventTransferRefunded:
 		var p domain.MoneyMoved

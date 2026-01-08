@@ -2,7 +2,7 @@ package graphql
 
 import (
 	"github.com/khoahotran/event-driven-core-banking/internal/application"
-	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/postgres"
+	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/firestore"
 )
 
 // This file will not be regenerated automatically.
@@ -11,5 +11,5 @@ import (
 
 type Resolver struct {
 	AccountService *application.AccountService
-	ProjectionRepo *postgres.ProjectionRepository
+	ProjectionRepo *firestore.ProjectionRepository
 }

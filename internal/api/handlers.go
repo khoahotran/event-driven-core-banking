@@ -6,17 +6,17 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/khoahotran/event-driven-core-banking/internal/application"
-	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/postgres"
+	"github.com/khoahotran/event-driven-core-banking/internal/infrastructure/firestore"
 )
 
 type Router struct {
 	svc       *application.AccountService
-	readModel *postgres.ProjectionRepository
+	readModel *firestore.ProjectionRepository
 	// In CQRS, Query Side should come from ProjectionRepo.
 	// But handlers need access.
 }
 
-func NewRouter(svc *application.AccountService, readModel *postgres.ProjectionRepository) *Router {
+func NewRouter(svc *application.AccountService, readModel *firestore.ProjectionRepository) *Router {
 	return &Router{svc: svc, readModel: readModel}
 }
 

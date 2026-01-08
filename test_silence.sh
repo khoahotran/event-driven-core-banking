@@ -31,6 +31,8 @@ do
 done
 
 # 5. Check Status
+echo "Waiting for Projections (10s)..."
+sleep 10
 echo "Checking Account Status (Expecting IsFrozen=true due to Burst after Silence)..."
 curl -s http://localhost:8080/accounts/$ID
 echo "" # Newline
