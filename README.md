@@ -2,6 +2,15 @@
 
 A high-performance, event-driven core banking system built with Go, leveraging **Event Sourcing** and **CQRS** patterns. This version supports **Google Cloud Firestore** as the backend for scalability and real-time capabilities.
 
+## 📚 **[→ Đọc Documentation Chi Tiết](docs/README.md)**
+
+**Quick Links:**
+- 🏗️ [Architecture Overview](docs/ARCHITECTURE_OVERVIEW.md) - Hiểu tổng quan hệ thống
+- 💼 [Domain Layer](docs/DOMAIN_LAYER.md) - Business logic từng dòng code
+- ⚙️ [Application Layer](docs/APPLICATION_LAYER.md) - Command handlers & orchestration
+- 🗄️ [Infrastructure Layer](docs/INFRASTRUCTURE_LAYER.md) - Firestore implementation
+- 🚀 [Quick Start Guide](docs/QUICK_START.md) - Bắt đầu đọc từ đâu?
+
 ---
 
 ## 🚀 Key Features
