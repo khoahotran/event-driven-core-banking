@@ -1,0 +1,61 @@
+services:
+  # Firestore Emulator - Optional if using real credentials
+  firestore-emulator:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.emulator
+    container_name: firestore_emulator
+    # Command is defined in Dockerfile now
+    ports:
+      - "8000:8000"
+      - "4000:4000" # UI Port
+    volumes:
+      - ../firebase-data:/app/data
+    networks:
+      - banking-net
+
+  server:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.server
+    container_name: banking_server
+    depends_on:
+      - firestore-emulator
+    env_file:
+      - ../.env  # Load from .env file in root
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../.env.json:/app/.env.json
+    networks:
+      - banking-net
+    restart: on-failure
+
+  workers:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.workers
+    container_name: banking_workers
+    depends_on:
+      - firestore-emulator
+    env_file:
+      - ../.env  # Load from .env file in root
+    volumes:
+      - ../.env.json:/app/.env.json
+    networks:
+      - banking-net
+    restart: on-failure
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: banking_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ../internal/infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - banking-net
+
+networks:
+  banking-net:
+    driver: bridge

@@ -88,8 +88,22 @@ docker compose up --build
 
 - **API URL**: `http://localhost:8080`
 - **Prometheus**: `http://localhost:9090`
+- **Firestore UI**: `http://localhost:4000/firestore`
 
-### 2. Manual Setup (Local Development)
+### 2. Run Tests
+
+```bash
+# Run all verification tests
+./scripts/run_all_tests.sh
+
+# Individual tests
+./scripts/verify_system.sh    # Basic functionality
+./scripts/test_fraud.sh        # Fraud detection
+./scripts/test_silence.sh      # Silence + burst detection
+./scripts/load_test.sh         # Load testing
+```
+
+### 3. Manual Setup (Local Development)
 
 If you want to run Go service locally against the Dockerized Emulator:
 
@@ -106,9 +120,6 @@ export PROJECT_ID="event-driven-core-banking"
 
 **Step C: Run Services**
 ```bash
-# Terminal 1: API Server
-go run cmd/server/main.go
-
 # Terminal 1: API Server
 go run cmd/server/main.go
 
@@ -137,7 +148,7 @@ Data is persisted to the `./firebase-data` directory on your host machine.
 **Easy Method: Use the Switcher Script**
 
 ```bash
-./switch_env.sh
+./scripts/switch_env.sh
 ```
 
 This interactive script will help you switch between:

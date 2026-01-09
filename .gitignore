@@ -1,42 +1,25 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
+# ============================================
+# Go
+# ============================================
+# Binaries
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
 
-# Test binary, built with `go test -c`
+# Test binaries
 *.test
 
-# Code coverage profiles and other test artifacts
+# Coverage
 *.out
 coverage.*
 *.coverprofile
 profile.cov
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
-
-# Go workspace file
+# Go workspace
 go.work
 go.work.sum
-
-# env file
-.env
-.env.json
-.env.local
-.env.*.local
-
-# Editor/IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-.DS_Store
 
 # Compiled binaries
 /server
@@ -46,22 +29,39 @@ go.work.sum
 
 # Generated code
 generated.go
+resolver.go
+tools.go
 
-# Docker volumes and data
-docker-data/
-volumes/
-*.log
+# ============================================
+# Environment & Secrets
+# ============================================
+.env
+.env.json
+.env.local
+.env.*.local
+
+# ============================================
+# IDE & Editors
+# ============================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+*.code-workspace
+
+# ============================================
+# Data & Logs
+# ============================================
+# Firebase emulator data
 firebase-data/
 
-# Prometheus data
-prometheus-data/
-/internal/infrastructure/monitoring/data/
+# Docker volumes
+docker-data/
+volumes/
 
-# Kafka data
-kafka-data/
-zookeeper-data/
-
-# PostgreSQL data
+# Database files
 postgres-data/
 *.db
 *.sqlite
@@ -72,15 +72,29 @@ logs/
 *.log
 *.log.*
 
-# Temporary files
+# Prometheus data
+prometheus-data/
+/internal/infrastructure/monitoring/data/
+
+# Kafka data (if used)
+kafka-data/
+zookeeper-data/
+
+# ============================================
+# Temporary Files
+# ============================================
 tmp/
 temp/
 *.tmp
 
-# OS files
+# ============================================
+# OS Files
+# ============================================
 .DS_Store
 Thumbs.db
 
-# Debug files
+# ============================================
+# Debug
+# ============================================
 debug
 __debug_bin
